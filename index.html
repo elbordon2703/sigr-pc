@@ -6775,8 +6775,7 @@ doc.setDrawColor(0,0,0);
           doc.save('Planilla_EDAN_' + folio + '.pdf');
         });
       });
-    });
-  }).catch(function(err){
+     }).catch(function(err){
     console.error('Error generando Planilla EDAN:', err);
     if(err && err.message === 'SIN_RED'){
       alert('Este EDAN se guardó sin conexión.\n\nEl PDF estará disponible cuando el sistema se sincronice con el servidor.');
