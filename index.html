@@ -1172,7 +1172,12 @@ tbody tr:last-child td{border-bottom:none;}
               <input type="text" id="vivUtm" placeholder="448885.704E 988590.959N 19P">
             </div>
           </div>
-
+          <div id="certArbolesExtraContainer"></div>
+          <div style="margin: 8px 0 14px 0;">
+          <button type="button" class="btn btn-sm btn-secondary" onclick="agregarBloqueArbolCert()">
+          + Agregar otro árbol
+          </button>
+          </div>
           <div class="form-section-title">Beneficiarios</div>
           <div class="form-row">
             <div class="form-group">
@@ -4058,7 +4063,7 @@ function abrirModalCertificacion(){
   // Si ya tenemos personal en memoria, usar eso
   if(window.SIGR && window.SIGR.personal && window.SIGR.personal.length > 0){
     abrirConInspectores();
-  }else{
+}else{
     // Si no, leer de IndexedDB primero
     DBLocal.leer('personal_cache', '__lista__').then(function(c){
       if(c && c.items && c.items.length > 0){
@@ -4070,8 +4075,108 @@ function abrirModalCertificacion(){
       abrirConInspectores();
     });
   }
+  if (typeof limpiarArbolesExtraCert === 'function') {
+    limpiarArbolesExtraCert();
+  }
 }
 window.abrirModalCertificacion = abrirModalCertificacion;
+
+/* ---------- SOPORTE MÚLTIPLES ÁRBOLES EN CERTIFICACIÓN ---------- */
+var certContadorArboles = 1;
+
+function agregarBloqueArbolCert(datos) {
+  var cont = document.getElementById('certArbolesExtraContainer');
+  if (!cont) return;
+
+  certContadorArboles++;
+  var num = certContadorArboles;
+  var d = datos || {};
+
+  var div = document.createElement('div');
+  div.className = 'cert-arbol-extra';
+  div.setAttribute('data-arbol-num', num);
+  div.style.cssText = 'border:1px solid #cbd5e1; border-radius:6px; padding:10px; margin-bottom:10px; background:#f8fafc;';
+
+  div.innerHTML =
+    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+      '<strong style="font-size:13px;">Árbol adicional #' + num + '</strong>' +
+      '<button type="button" class="btn btn-sm btn-danger" onclick="eliminarBloqueArbolCert(this)">Quitar</button>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group">' +
+        '<label>Especie *</label>' +
+        '<input type="text" class="cert-extra-especie" value="' + (d.especie || '').replace(/"/g, '&quot;') + '" placeholder="Ej: Samán / Apamate">' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<label>Altura aproximada (m)</label>' +
+        '<input type="number" step="0.01" class="cert-extra-altura" value="' + (d.altura || '') + '" placeholder="Ej: 18">' +
+      '</div>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group">' +
+        '<label>Ancho (m)</label>' +
+        '<input type="number" step="0.01" class="cert-extra-ancho" value="' + (d.ancho || '') + '" placeholder="Ej: 1.50">' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<label>Inclinación (grados)</label>' +
+        '<input type="number" step="1" class="cert-extra-inclinacion" value="' + (d.inclinacion || '') + '" placeholder="Ej: 25">' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<label>Clasificación del riesgo *</label>' +
+        '<select class="cert-extra-riesgo">' +
+          '<option value="">Seleccione...</option>' +
+          '<option value="Leve"' + (d.riesgo === 'Leve' ? ' selected' : '') + '>Leve</option>' +
+          '<option value="Moderado"' + (d.riesgo === 'Moderado' ? ' selected' : '') + '>Moderado</option>' +
+          '<option value="Alto"' + (d.riesgo === 'Alto' ? ' selected' : '') + '>Alto</option>' +
+          '<option value="Muy alto"' + (d.riesgo === 'Muy alto' ? ' selected' : '') + '>Muy alto</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>';
+
+  cont.appendChild(div);
+}
+window.agregarBloqueArbolCert = agregarBloqueArbolCert;
+
+function eliminarBloqueArbolCert(btn) {
+  var bloque = btn && btn.closest ? btn.closest('.cert-arbol-extra') : null;
+  if (bloque) bloque.remove();
+}
+window.eliminarBloqueArbolCert = eliminarBloqueArbolCert;
+
+function limpiarArbolesExtraCert() {
+  certContadorArboles = 1;
+  var cont = document.getElementById('certArbolesExtraContainer');
+  if (cont) cont.innerHTML = '';
+}
+window.limpiarArbolesExtraCert = limpiarArbolesExtraCert;
+
+function recolectarArbolesCertificacion() {
+  var lista = [];
+
+  lista.push({
+    numero: 1,
+    especie: (document.getElementById('certEspecie').value || '').trim(),
+    altura: document.getElementById('certAltura') ? document.getElementById('certAltura').value : '',
+    ancho: document.getElementById('certAncho') ? document.getElementById('certAncho').value : '',
+    inclinacion: document.getElementById('certInclinacion') ? document.getElementById('certInclinacion').value : '',
+    riesgo: document.getElementById('certRiesgo') ? document.getElementById('certRiesgo').value : ''
+  });
+
+  var extras = document.querySelectorAll('#certArbolesExtraContainer .cert-arbol-extra');
+  extras.forEach(function(el, idx){
+    lista.push({
+      numero: idx + 2,
+      especie: (el.querySelector('.cert-extra-especie').value || '').trim(),
+      altura: el.querySelector('.cert-extra-altura').value,
+      ancho: el.querySelector('.cert-extra-ancho').value,
+      inclinacion: el.querySelector('.cert-extra-inclinacion').value,
+      riesgo: el.querySelector('.cert-extra-riesgo').value
+    });
+  });
+
+  return lista;
+}
+window.recolectarArbolesCertificacion = recolectarArbolesCertificacion;
 
 /* ---------- GUARDAR CERTIFICACIÓN ---------- */
 function guardarCertificacion(){
@@ -4087,6 +4192,15 @@ function guardarCertificacion(){
 
   if(!responsable || !cedula || !direccion || !parroquia || !especie || !riesgo || !inspId){
     alert('Complete los campos obligatorios marcados con *.');
+    return;
+  }
+
+  var listaArboles = recolectarArbolesCertificacion();
+  var arbolIncompleto = listaArboles.some(function(a){
+    return !a.especie || !a.riesgo;
+  });
+  if(arbolIncompleto){
+    alert('Complete Especie y Clasificación del riesgo en todos los árboles agregados.');
     return;
   }
 
@@ -4118,6 +4232,8 @@ function guardarCertificacion(){
       altura: document.getElementById('certAltura').value,
       ancho: document.getElementById('certAncho').value,
       inclinacion: document.getElementById('certInclinacion').value,
+      arboles: listaArboles,
+      cantidad_arboles: listaArboles.length,
       familias: document.getElementById('certFamilias').value,
       personas: document.getElementById('certPersonas').value,
       riesgo: riesgo,
@@ -6775,7 +6891,8 @@ doc.setDrawColor(0,0,0);
           doc.save('Planilla_EDAN_' + folio + '.pdf');
         });
       });
-      }).catch(function(err){
+    });
+  }).catch(function(err){
     console.error('Error generando Planilla EDAN:', err);
     if(err && err.message === 'SIN_RED'){
       alert('Este EDAN se guardó sin conexión.\n\nEl PDF estará disponible cuando el sistema se sincronice con el servidor.');
