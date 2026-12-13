@@ -357,17 +357,19 @@ tbody tr:last-child td{border-bottom:none;}
     <h1>SIGR-PC V3.0</h1>
     <h2>Sistema de Gestión Integral de Riesgo<br>Protección Civil — Municipio Papelón</h2>
 
-    <label for="loginEmail">Correo electrónico</label>
-    <input type="email" id="loginEmail" placeholder="usuario@ejemplo.com" autocomplete="username">
+    <form id="loginForm" onsubmit="iniciarSesion(); return false;">
+      <label for="loginEmail">Correo electrónico</label>
+      <input type="email" id="loginEmail" placeholder="usuario@ejemplo.com" autocomplete="username">
 
-    <label for="loginPass">Contraseña</label>
-    <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      <label for="loginPass">Contraseña</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
 
-    <div id="loginError"></div>
+      <div id="loginError"></div>
 
-    <button class="btn btn-primary btn-block btn-lg mt-20" id="btnLogin" onclick="iniciarSesion()">
-      Ingresar al sistema
-    </button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg mt-20" id="btnLogin">
+        Ingresar al sistema
+      </button>
+    </form>
   </div>
 </div>
 
