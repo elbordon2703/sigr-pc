@@ -7062,15 +7062,45 @@ function generarPDFViviendaInterno(v, btn){
         }
       }
 
-      // ---- INFORME FOTOGRÁFICO ----
-      var fotos = [
-        {img: v.foto1, pie: v.pie1},
-        {img: v.foto2, pie: v.pie2},
-        {img: v.foto3, pie: v.pie3},
-        {img: v.foto4, pie: v.pie4}
-      ].filter(function(f){ return f.img; });
+// ---- INFORME FOTOGRÁFICO ----
+      var listaFotos = [];
+      if (Array.isArray(v.fotos)) {
+        v.fotos.forEach(function(item, idx){
+          if (!item) return;
+          if (typeof item === 'string') {
+            listaFotos.push({ img: item, pie: 'Foto ' + (idx + 1) });
+          } else if (item.img || item.data || item.url || item.base64) {
+            listaFotos.push({
+              img: item.img || item.data || item.url || item.base64,
+              pie: item.pie || item.descripcion || item.caption || ('Foto ' + (idx + 1))
+            });
+          }
+        });
+      }
 
-      if(v.img_satelital || fotos.length > 0){
+      ['foto1', 'foto2', 'foto3', 'foto4'].forEach(function(campo, idx){
+        var num = idx + 1;
+        if (v[campo]) {
+          listaFotos.push({ img: v[campo], pie: v['pie' + num] || '' });
+        }
+      });
+
+      var fotos = listaFotos.filter(function(f){
+        return typeof f.img === 'string' && f.img.trim().length > 0;
+      });
+
+      function detectarFormatoImg(src){
+        if (/^data:image\/png/i.test(src)) return 'PNG';
+        if (/^data:image\/webp/i.test(src)) return 'WEBP';
+        return 'JPEG';
+      }
+
+      function normalizarSrcImg(src){
+        if (/^data:image\//i.test(src) || /^https?:\/\//i.test(src)) return src;
+        return 'data:image/jpeg;base64,' + src;
+      }
+
+      if (v.img_satelital || fotos.length > 0) {
         doc.addPage();
         var yF = 22;
         doc.setFont('helvetica','bold');
@@ -7080,57 +7110,66 @@ function generarPDFViviendaInterno(v, btn){
         doc.setTextColor(0,0,0);
         yF += 10;
 
-        if(v.img_satelital){
+        if (v.img_satelital) {
+          var satSrc = normalizarSrcImg(v.img_satelital);
+          var satFmt = detectarFormatoImg(satSrc);
           var satAnchoMax = W - M*2;
           var satAltoMax  = 75;
           var satAncho = satAnchoMax;
           var satAlto  = satAltoMax;
-          try{
-            var props = doc.getImageProperties(v.img_satelital);
+          try {
+            var props = doc.getImageProperties(satSrc);
             var ratio = props.width / props.height;
             satAncho = satAnchoMax;
             satAlto  = satAnchoMax / ratio;
-            if(satAlto > satAltoMax){
+            if (satAlto > satAltoMax) {
               satAlto  = satAltoMax;
               satAncho = satAltoMax * ratio;
             }
-          }catch(e){
+          } catch(e) {
             satAncho = satAnchoMax;
             satAlto  = satAltoMax;
           }
           var satX = (W - satAncho) / 2;
-          try{
-            doc.addImage(v.img_satelital, 'JPEG', satX, yF, satAncho, satAlto);
+          try {
+            doc.addImage(satSrc, satFmt, satX, yF, satAncho, satAlto);
             doc.setDrawColor(180,180,180);
             doc.setLineWidth(0.2);
             doc.rect(satX, yF, satAncho, satAlto);
-          }catch(e){ console.warn('No se pudo dibujar imagen satelital:', e); }
+          } catch(e) {
+            console.warn('No se pudo dibujar imagen satelital:', e);
+          }
           doc.setFont('helvetica','normal');
           doc.setFontSize(8);
           doc.text('Fuente: ' + (v.fuente_satelital || 'Google Earth'), W/2, yF + satAlto + 4, {align:'center'});
           yF += satAlto + 10;
         }
 
-        if(fotos.length > 0){
+        if (fotos.length > 0) {
           var fotoAncho = (W - M*2 - 6) / 2;
           var fotoAlto  = 48;
           var pieAlto   = 8;
           var bloqueAlto = fotoAlto + pieAlto;
 
-          for(var fi = 0; fi < fotos.length; fi++){
+          for (var fi = 0; fi < fotos.length; fi++) {
             var col = fi % 2;
             var x = M + col * (fotoAncho + 6);
-            if(col === 0 && fi > 0) yF += bloqueAlto + 4;
+            if (col === 0 && fi > 0) yF += bloqueAlto + 4;
 
-            try{
-              doc.addImage(fotos[fi].img, 'JPEG', x, yF, fotoAncho, fotoAlto);
+            var fSrc = normalizarSrcImg(fotos[fi].img);
+            var fFmt = detectarFormatoImg(fSrc);
+
+            try {
+              doc.addImage(fSrc, fFmt, x, yF, fotoAncho, fotoAlto);
               doc.setDrawColor(180,180,180);
               doc.setLineWidth(0.2);
               doc.rect(x, yF, fotoAncho, fotoAlto);
-            }catch(e){}
+            } catch(e) {
+              console.warn('No se pudo dibujar foto ' + (fi + 1) + ':', e);
+            }
 
             var pie = fotos[fi].pie || '';
-            if(pie){
+            if (pie) {
               doc.setFont('helvetica','normal');
               doc.setFontSize(8);
               var lPie = doc.splitTextToSize(pie, fotoAncho);
