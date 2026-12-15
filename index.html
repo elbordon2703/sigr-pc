@@ -3158,23 +3158,53 @@ window.leerFotoBase64 = leerFotoBase64;
 function comprimirImagen(file, maxAncho, calidad){
   maxAncho = maxAncho || 300;
   calidad  = calidad  || 0.7;
-  return new Promise(function(resolve,reject){
+
+  return new Promise(function(resolve, reject){
+    if(!file){
+      return reject(new Error('Archivo de imagen vacío'));
+    }
+
     var r = new FileReader();
     r.onload = function(ev){
       var img = new Image();
       img.onload = function(){
-        var canvas = document.createElement('canvas');
-        var ratio  = img.height / img.width;
-        canvas.width  = Math.min(maxAncho, img.width);
-        canvas.height = Math.round(canvas.width * ratio);
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', calidad));
+        try {
+          var anchoOrig = img.naturalWidth || img.width || 0;
+          var altoOrig  = img.naturalHeight || img.height || 0;
+          if(!anchoOrig || !altoOrig){
+            return reject(new Error('Dimensiones de imagen inválidas en: ' + (file.name || 'foto')));
+          }
+
+          var anchoFinal = Math.min(maxAncho, anchoOrig);
+          var altoFinal  = Math.round(altoOrig * (anchoFinal / anchoOrig));
+
+          var canvas = document.createElement('canvas');
+          canvas.width  = anchoFinal;
+          canvas.height = altoFinal;
+
+          var ctx = canvas.getContext('2d');
+          if(!ctx){
+            return reject(new Error('No se pudo inicializar contexto 2D'));
+          }
+
+          ctx.drawImage(img, 0, 0, anchoFinal, altoFinal);
+          var dataUrl = canvas.toDataURL('image/jpeg', calidad);
+          if(!dataUrl || dataUrl === 'data:,'){
+            return reject(new Error('No se pudo exportar JPEG en: ' + (file.name || 'foto')));
+          }
+          resolve(dataUrl);
+        } catch(errCanvas){
+          reject(errCanvas);
+        }
       };
-      img.onerror = reject;
+      img.onerror = function(){
+        reject(new Error('El navegador no pudo decodificar la imagen (posible formato HEIC o archivo dañado): ' + (file.name || 'foto')));
+      };
       img.src = ev.target.result;
     };
-    r.onerror = reject;
+    r.onerror = function(){
+      reject(new Error('Error leyendo el archivo: ' + (file.name || 'foto')));
+    };
     r.readAsDataURL(file);
   });
 }
@@ -3963,21 +3993,71 @@ function esc(s){
 }
 window.esc = esc;
 
-/* Leer un input file y devolver Base64 comprimido, o null si vacío */
 function leerFotoComprimida(inputId, maxAncho, calidad){
   var input = document.getElementById(inputId);
   if(!input || !input.files || input.files.length === 0) return Promise.resolve(null);
   return comprimirImagen(input.files[0], maxAncho || 800, calidad || 0.7)
-    .catch(function(){ return null; });
+    .catch(function(err){
+      console.warn('[FOTO] Falló al comprimir ' + inputId + ':', err);
+      return null;
+    });
 }
 window.leerFotoComprimida = leerFotoComprimida;
-    /* Leer un input file (elemento directo) y devolver Base64 comprimido */
-function leerFotoComprimidaDeInput(inputEl, maxAncho, calidad){
-  if(!inputEl || !inputEl.files || inputEl.files.length === 0) return Promise.resolve(null);
-  return comprimirImagen(inputEl.files[0], maxAncho || 800, calidad || 0.7)
-    .catch(function(){ return null; });
+
+function comprimirImagen(file, maxAncho, calidad){
+  maxAncho = maxAncho || 300;
+  calidad  = calidad  || 0.7;
+
+  return new Promise(function(resolve, reject){
+    if(!file){
+      return reject(new Error('Archivo de imagen vacío'));
+    }
+
+    var r = new FileReader();
+    r.onload = function(ev){
+      var img = new Image();
+      img.onload = function(){
+        try {
+          var anchoOrig = img.naturalWidth || img.width || 0;
+          var altoOrig  = img.naturalHeight || img.height || 0;
+          if(!anchoOrig || !altoOrig){
+            return reject(new Error('Dimensiones inválidas en: ' + (file.name || 'foto')));
+          }
+
+          var anchoFinal = Math.min(maxAncho, anchoOrig);
+          var altoFinal  = Math.round(altoOrig * (anchoFinal / anchoOrig));
+
+          var canvas = document.createElement('canvas');
+          canvas.width  = anchoFinal;
+          canvas.height = altoFinal;
+
+          var ctx = canvas.getContext('2d');
+          if(!ctx){
+            return reject(new Error('No se pudo inicializar contexto 2D'));
+          }
+
+          ctx.drawImage(img, 0, 0, anchoFinal, altoFinal);
+          var dataUrl = canvas.toDataURL('image/jpeg', calidad);
+          if(!dataUrl || dataUrl === 'data:,'){
+            return reject(new Error('No se pudo exportar JPEG en: ' + (file.name || 'foto')));
+          }
+          resolve(dataUrl);
+        } catch(errCanvas){
+          reject(errCanvas);
+        }
+      };
+      img.onerror = function(){
+        reject(new Error('El navegador no pudo decodificar la imagen (posible formato HEIC o archivo dañado): ' + (file.name || 'foto')));
+      };
+      img.src = ev.target.result;
+    };
+    r.onerror = function(){
+      reject(new Error('Error leyendo el archivo: ' + (file.name || 'foto')));
+    };
+    r.readAsDataURL(file);
+  });
 }
-window.leerFotoComprimidaDeInput = leerFotoComprimidaDeInput;
+window.comprimirImagen = comprimirImagen;
 
 /* ---------- CARGAR INSPECTORES EN EL SELECT ---------- */function cargarInspectoresSelect(){
    var inspectores = (window.SIGR && window.SIGR.personal)
@@ -4831,13 +4911,13 @@ function guardarVivienda(){
   btn.disabled = true;
   btn.innerHTML = '<span class="loading"></span> Guardando...';
 
-  // Procesar las 5 imágenes en paralelo (satelital + 4 fotos)
+ // Procesar las 5 imágenes en paralelo (satelital + 4 fotos)
   Promise.all([
-    leerFotoComprimida('vivImgSatelital', 800, 0.65),
-    leerFotoComprimida('vivFoto1', 600, 0.50),
-    leerFotoComprimida('vivFoto2', 600, 0.50),
-    leerFotoComprimida('vivFoto3', 600, 0.50),
-    leerFotoComprimida('vivFoto4', 600, 0.50)
+    leerFotoComprimida('vivImgSatelital', 600, 0.55),
+    leerFotoComprimida('vivFoto1', 480, 0.45),
+    leerFotoComprimida('vivFoto2', 480, 0.45),
+    leerFotoComprimida('vivFoto3', 480, 0.45),
+    leerFotoComprimida('vivFoto4', 480, 0.45)
   ]).then(function(imgs){
     var doc = {
       tipo: 'vivienda',
