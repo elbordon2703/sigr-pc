@@ -4569,40 +4569,51 @@ function generarPDFCertificacionInterno(id){
       doc.text((c.riesgo || '—').toUpperCase(), M + 54, y);
       y += 7;
 
-      // ---- COORDENADAS (un solo tipo y tamaño) ----
-      var latLongTxt = (c.lat_long || '').toString().trim() || '—';
+    // ---- COORDENADAS ----
+      var latLongTxt = (c.lat_long || c.latitud_longitud || c.coords || '').toString().trim() || '—';
       var utmTxt     = (c.utm || '').toString().trim() || '—';
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
       doc.setTextColor(11, 42, 74);
       doc.text('COORDENADAS', M, y);
       y += 4.8;
 
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
       doc.setTextColor(0, 0, 0);
       doc.text('Lat / Long: ' + latLongTxt, M, y);
-      y += 4.5;
+      y += 4.4;
       doc.text('UTM: ' + utmTxt, M, y);
-      y += 7;
+      y += 6.5;
 
-      // ---- OBSERVACIONES (un solo tipo y tamaño, sin justificado roto) ----
+      // ---- OBSERVACIONES (limpias, sin sangrías heredadas) ----
       var obsRaw = (c.observaciones || 'Sin observaciones.')
         .toString()
         .replace(/\r\n/g, '\n')
         .replace(/\r/g, '\n');
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
       doc.setTextColor(11, 42, 74);
       doc.text('OBSERVACIONES', M, y);
       y += 4.8;
 
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
       doc.setTextColor(0, 0, 0);
+
       var anchoUtilObs = W - M * 2;
-      obsRaw.split('\n').forEach(function(linea){
-        var textoLinea = linea.trim() || ' ';
-        var lObs = doc.splitTextToSize(textoLinea, anchoUtilObs);
-        lObs.forEach(function(subLinea){
+      var lineasLimpias = obsRaw
+        .split('\n')
+        .map(function(l){ return l.replace(/\s+/g, ' ').trim(); })
+        .filter(function(l){ return l.length > 0; });
+
+      if(lineasLimpias.length === 0) lineasLimpias = ['Sin observaciones.'];
+
+      lineasLimpias.forEach(function(linea){
+        var partes = doc.splitTextToSize(linea, anchoUtilObs);
+        partes.forEach(function(sub){
           if(y > H - 25){
             doc.addPage();
             y = 20;
@@ -4610,11 +4621,12 @@ function generarPDFCertificacionInterno(id){
             doc.setFontSize(9);
             doc.setTextColor(0, 0, 0);
           }
-          doc.text(subLinea, M, y);
-          y += 4.3;
+          doc.text(sub, M, y);
+          y += 4.2;
         });
+        y += 1.2; // pequeño respiro entre líneas/árboles
       });
-      y += 3;
+      y += 2.5;
       // ---- RECOMENDACIONES ----
       doc.setFont('helvetica','bold');
       doc.setFontSize(10);
