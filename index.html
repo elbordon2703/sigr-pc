@@ -4569,36 +4569,52 @@ function generarPDFCertificacionInterno(id){
       doc.text((c.riesgo || '—').toUpperCase(), M + 54, y);
       y += 7;
 
-      // ---- COORDENADAS ----
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(10);
-      doc.setTextColor(11,42,74);
-      doc.text('COORDENADAS', M, y);
-      doc.setTextColor(0,0,0);
-      y += 5;
+      // ---- COORDENADAS (un solo tipo y tamaño) ----
+      var latLongTxt = (c.lat_long || '').toString().trim() || '—';
+      var utmTxt     = (c.utm || '').toString().trim() || '—';
 
-      doc.setFont('helvetica','normal');
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
-      doc.text('Lat / Long: ' + (c.lat_long || '—'), M, y);
+      doc.setTextColor(11, 42, 74);
+      doc.text('COORDENADAS', M, y);
+      y += 4.8;
+
+      doc.setTextColor(0, 0, 0);
+      doc.text('Lat / Long: ' + latLongTxt, M, y);
       y += 4.5;
-      doc.text('UTM: ' + (c.utm || '—'), M, y);
+      doc.text('UTM: ' + utmTxt, M, y);
       y += 7;
 
-      // ---- OBSERVACIONES ----
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(10);
-      doc.setTextColor(11,42,74);
-      doc.text('OBSERVACIONES', M, y);
-      doc.setTextColor(0,0,0);
-      y += 5;
+      // ---- OBSERVACIONES (un solo tipo y tamaño, sin justificado roto) ----
+      var obsRaw = (c.observaciones || 'Sin observaciones.')
+        .toString()
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
 
-      doc.setFont('helvetica','normal');
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
-      var obs = c.observaciones || 'Sin observaciones.';
-      var lObs = doc.splitTextToSize(obs, W - M*2);
-      doc.text(lObs, M, y, {align:'justify', maxWidth: W - M*2});
-      y += lObs.length * 4.2 + 3;
+      doc.setTextColor(11, 42, 74);
+      doc.text('OBSERVACIONES', M, y);
+      y += 4.8;
 
+      doc.setTextColor(0, 0, 0);
+      var anchoUtilObs = W - M * 2;
+      obsRaw.split('\n').forEach(function(linea){
+        var textoLinea = linea.trim() || ' ';
+        var lObs = doc.splitTextToSize(textoLinea, anchoUtilObs);
+        lObs.forEach(function(subLinea){
+          if(y > H - 25){
+            doc.addPage();
+            y = 20;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(0, 0, 0);
+          }
+          doc.text(subLinea, M, y);
+          y += 4.3;
+        });
+      });
+      y += 3;
       // ---- RECOMENDACIONES ----
       doc.setFont('helvetica','bold');
       doc.setFontSize(10);
