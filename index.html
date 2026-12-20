@@ -6880,23 +6880,23 @@ doc.setDrawColor(0,0,0);
         yTabla += 4;
         doc.text('HABIT = Habitable   |   DESTR. = Destruida', M, yTabla);
 
-        // ---- PIE DE PÁGINA ----
+      // ---- PIE DE PÁGINA ----
         return pieDePaginaPDF(doc).then(function(){
           doc.save('Planilla_EDAN_' + folio + '.pdf');
         });
       });
-     }).catch(function(err){
-    console.error('Error generando Planilla EDAN:', err);
-    if(err && err.message === 'SIN_RED'){
-      alert('Este EDAN se guardó sin conexión.\n\nEl PDF estará disponible cuando el sistema se sincronice con el servidor.');
-    }else{
-      alert('Error al generar el PDF: ' + (err.message || 'ver consola'));
-    }
-  }).finally(function(){
-    if(btn){ btn.disabled = false; btn.textContent = 'Planilla'; }
-  });
-}
-window.generarPDFPlanillaEDANInterno = generarPDFPlanillaEDANInterno;
+    }).catch(function(err){
+      console.error('Error generando Planilla EDAN:', err);
+      if(err && err.message === 'SIN_RED'){
+        alert('Este EDAN se guardó sin conexión.\n\nEl PDF estará disponible cuando el sistema se sincronice con el servidor.');
+      }else{
+        alert('Error al generar el PDF: ' + (err.message || 'ver consola'));
+      }
+    }).finally(function(){
+      if(btn){ btn.disabled = false; btn.textContent = 'Planilla'; }
+    });
+  }
+  window.generarPDFPlanillaEDANInterno = generarPDFPlanillaEDANInterno;
     
 /* ============================================================
    [M3] VIVIENDAS — PDF OFICIAL
