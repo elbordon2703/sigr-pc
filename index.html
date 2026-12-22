@@ -7387,5 +7387,86 @@ window.addEventListener('load', function() {
 </script>
 
 <script src="js_logos.js?v=99"></script>
+  <!-- PRUEBA AISLADA OPERACIONES V4 (no afecta lo actual) -->
+<section id="opsV4Panel" style="display:none; position:fixed; inset:20px; z-index:99999; background:#fff; border:2px solid #0b2a4a; padding:16px; overflow:auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <strong>Operaciones V4 (Prueba)</strong>
+    <button type="button" onclick="OperacionesV4.cerrar()">Cerrar</button>
+  </div>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:12px;">
+    <input type="date" id="opsV4Fecha">
+    <input type="time" id="opsV4Hora">
+    <input type="text" id="opsV4Parroquia" placeholder="Parroquia">
+    <input type="text" id="opsV4Sector" placeholder="Sector">
+    <input type="text" id="opsV4Grupo" list="opsV4GruposLista" placeholder="Grupo (texto libre)">
+    <datalist id="opsV4GruposLista">
+      <option value="Grupo 1">
+      <option value="Grupo 2">
+      <option value="Grupo 3">
+      <option value="Guardia de Prevención">
+    </datalist>
+  </div>
+
+  <fieldset id="opsV4Checklist" style="margin-bottom:12px;">
+    <legend>Actividades</legend>
+    <label><input type="checkbox" value="aph"> APH</label>
+    <label><input type="checkbox" value="incendios"> Incendios / quema</label>
+    <label><input type="checkbox" value="busqueda_rescate"> Búsqueda y rescate</label>
+    <label><input type="checkbox" value="recorridos_cauces"> Recorridos y monitoreo de cauces</label>
+    <label><input type="checkbox" value="guardias_prevencion"> Guardias de prevención</label>
+    <label><input type="checkbox" value="apoyo_interinstitucional"> Apoyo interinstitucional</label>
+  </fieldset>
+
+  <div data-bloque="aph" hidden><input type="text" id="opsV4AphDetalle" placeholder="APH: paciente, motivo, traslado" style="width:100%; margin-bottom:8px;"></div>
+  <div data-bloque="incendios" hidden><input type="text" id="opsV4IncDetalle" placeholder="Incendios: tipo, área, control" style="width:100%; margin-bottom:8px;"></div>
+  <div data-bloque="busqueda_rescate" hidden><input type="text" id="opsV4ByrDetalle" placeholder="Búsqueda y rescate: zona, resultado" style="width:100%; margin-bottom:8px;"></div>
+  <div data-bloque="recorridos_cauces" hidden>
+    <input type="text" id="opsV4CauceNombre" placeholder="Cauce / sector" style="width:100%; margin-bottom:6px;">
+    <textarea id="opsV4CauceNivel" placeholder="Nivel (redacción libre)" style="width:100%; margin-bottom:8px;"></textarea>
+  </div>
+  <div data-bloque="guardias_prevencion" hidden><input type="text" id="opsV4GuardiaDetalle" placeholder="Guardias de prevención: evento, horario, novedades" style="width:100%; margin-bottom:8px;"></div>
+  <div data-bloque="apoyo_interinstitucional" hidden><input type="text" id="opsV4ApoyoDetalle" placeholder="Apoyo interinstitucional: organismo, apoyo" style="width:100%; margin-bottom:8px;"></div>
+
+  <textarea id="opsV4Novedades" placeholder="Novedades generales" style="width:100%; margin-bottom:10px;"></textarea>
+  <button type="button" id="opsV4VerJsonBtn">Ver datos en consola</button>
+</section>
+
+<script>
+(function(){
+  if (window.OperacionesV4) return;
+  function sync(){
+    var root = document.getElementById('opsV4Panel');
+    if (!root) return;
+    var activos = Array.from(root.querySelectorAll('#opsV4Checklist input:checked')).map(function(i){ return i.value; });
+    root.querySelectorAll('[data-bloque]').forEach(function(b){ b.hidden = activos.indexOf(b.getAttribute('data-bloque')) === -1; });
+  }
+  window.OperacionesV4 = {
+    abrir: function(){ var r = document.getElementById('opsV4Panel'); if (r){ r.style.display = 'block'; sync(); } },
+    cerrar: function(){ var r = document.getElementById('opsV4Panel'); if (r){ r.style.display = 'none'; } }
+  };
+  document.addEventListener('change', function(e){ if (e.target && e.target.closest('#opsV4Checklist')) sync(); });
+  document.addEventListener('click', function(e){
+    if (e.target && e.target.id === 'opsV4VerJsonBtn'){
+      var r = document.getElementById('opsV4Panel');
+      var activos = Array.from(r.querySelectorAll('#opsV4Checklist input:checked')).map(function(i){ return i.value; });
+      console.log({
+        tipo: 'operacion_diaria_v2',
+        fecha: document.getElementById('opsV4Fecha').value || '',
+        hora: document.getElementById('opsV4Hora').value || '',
+        parroquia: document.getElementById('opsV4Parroquia').value.trim(),
+        sector: document.getElementById('opsV4Sector').value.trim(),
+        grupo: document.getElementById('opsV4Grupo').value.trim(),
+        checklist: activos,
+        recorridos_cauces: activos.indexOf('recorridos_cauces') !== -1 ? {
+          cauce: document.getElementById('opsV4CauceNombre').value.trim(),
+          nivel_texto: document.getElementById('opsV4CauceNivel').value.trim()
+        } : null,
+        novedades_generales: document.getElementById('opsV4Novedades').value.trim()
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
