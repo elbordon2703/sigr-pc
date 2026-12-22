@@ -13,7 +13,7 @@ const ARCHIVOS_APP = [
   './logo_venezuela.png',
   './logo_renace.png',
   './logo_ministerio.png',
-  './logopc.png',
+  './LOGOPC.PNG',
   './LOGO GOBERNACION.png',
   './SELLO.png',
   'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js',
